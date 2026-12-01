@@ -1,0 +1,83 @@
+{
+  "name": "Follow up when a card is delivered",
+  "nodes": [
+    {
+      "id": "1",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "name": "Card delivered",
+      "type": "n8n-nodes-simplynoted.simplyNotedTrigger",
+      "credentials": {
+        "simplyNotedApi": {
+          "id": "",
+          "name": "Simply Noted account"
+        }
+      },
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "event": "trackingUpdated",
+        "trackingStatuses": [
+          "delivered"
+        ],
+        "mailingScope": "recent",
+        "lookbackDays": 45,
+        "maxMailings": 25,
+        "options": {}
+      }
+    },
+    {
+      "id": "2",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "name": "Build follow-up task",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a",
+              "name": "task",
+              "type": "string",
+              "value": "=Call {{ $json.name }} - their handwritten card from \"{{ $json.mailing_name }}\" was delivered"
+            },
+            {
+              "id": "b",
+              "name": "address",
+              "type": "string",
+              "value": "={{ $json.address }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Card delivered": {
+      "main": [
+        [
+          {
+            "node": "Build follow-up task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

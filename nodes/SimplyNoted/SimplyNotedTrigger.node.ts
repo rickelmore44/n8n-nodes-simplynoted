@@ -226,7 +226,8 @@ export class SimplyNotedTrigger implements INodeType {
 						name: 'actorId',
 						type: 'string',
 						default: '',
-						description: 'Watch another user’s account (sent as the x-actor-ID header). That user must be in your account or have authorized you through a partner integration.',
+						description:
+							'Watch another user’s account (sent as the x-actor-ID header). That user must be in your account or have authorized you through a partner integration.',
 					},
 				],
 			},

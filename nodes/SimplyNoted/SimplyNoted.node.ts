@@ -46,6 +46,58 @@ const CONTACT_KEYS = [
 	'custom_4',
 ];
 
+const LABELS: Record<string, string> = {
+	cardId: 'Card Design',
+	senderProfileId: 'Sender Profile',
+	messageId: 'Message Template',
+	mailingId: 'Mailing',
+	listId: 'List',
+	handwritingStyleId: 'Handwriting Style',
+	contactsJson: 'Recipients (JSON)',
+	subUserBody: 'Request Body (JSON)',
+};
+
+const MAILING_FIELDS = [
+	'id',
+	'name',
+	'status',
+	'size',
+	'target_date',
+	'submitted_at',
+	'sent_at',
+	'created_at',
+	'campaign_name',
+	'token_balance',
+	'card_id',
+];
+
+const CARD_FIELDS = [
+	'id',
+	'name',
+	'orientation',
+	'width',
+	'height',
+	'layout_type',
+	'is_draft',
+	'pdf_url',
+	'created_at',
+	'updated_at',
+];
+
+/** Simplified output: the most useful fields first, flattened, at most 10. */
+function simplify(record: IDataObject, fields: string[]): IDataObject {
+	const source: IDataObject = { ...record };
+	const card = record.card as IDataObject | undefined;
+	if (card && typeof card === 'object' && source.card_id === undefined) source.card_id = card.id;
+	const out: IDataObject = {};
+	for (const field of fields) {
+		if (source[field] === undefined) continue;
+		out[field] = source[field];
+		if (Object.keys(out).length === 10) break;
+	}
+	return out;
+}
+
 function buildContact(ctx: IExecuteFunctions, i: number): IDataObject {
 	const extra = ctx.getNodeParameter('contactAdditionalFields', i, {}) as IDataObject;
 	return compact({
@@ -65,9 +117,9 @@ function parseJsonParameter(ctx: IExecuteFunctions, name: string, i: number): un
 	try {
 		return JSON.parse(raw);
 	} catch (error) {
-		throw new NodeOperationError(ctx.getNode(), `"${name}" is not valid JSON`, {
+		throw new NodeOperationError(ctx.getNode(), `'${LABELS[name] ?? name}' is not valid JSON`, {
 			itemIndex: i,
-			description: (error as Error).message,
+			description: `Check the JSON syntax and try again. Details: ${(error as Error).message}`,
 		});
 	}
 }
@@ -82,7 +134,11 @@ function locatorValue(ctx: IExecuteFunctions, name: string, i: number): string {
 	const value = ctx.getNodeParameter(name, i, '', { extractValue: true });
 	const id = String(value ?? '').trim();
 	if (!id) {
-		throw new NodeOperationError(ctx.getNode(), `No value set for "${name}"`, { itemIndex: i });
+		const label = LABELS[name] ?? name;
+		throw new NodeOperationError(ctx.getNode(), `No value set for '${label}'`, {
+			itemIndex: i,
+			description: `Choose an entry from the list or enter an ID in the '${label}' parameter`,
+		});
 	}
 	return id;
 }
@@ -186,6 +242,11 @@ export class SimplyNoted implements INodeType {
 				};
 				const id = (name: string) => encodeURIComponent(locatorValue(this, name, i));
 
+				const simple = (record: IDataObject, fields: string[]) =>
+					(this.getNodeParameter('simplify', i, true) as boolean)
+						? simplify(record, fields)
+						: record;
+
 				let result: IDataObject | IDataObject[] = {};
 
 				// ---------------------------------------------------------------- singleCard
@@ -220,9 +281,14 @@ export class SimplyNoted implements INodeType {
 							.map((entry) => String(entry).trim())
 							.filter(Boolean);
 						if (!listIds.length) {
-							throw new NodeOperationError(this.getNode(), 'Select at least one list', {
-								itemIndex: i,
-							});
+							throw new NodeOperationError(
+								this.getNode(),
+								"No lists selected in 'List Names or IDs'",
+								{
+									itemIndex: i,
+									description: "Select at least one list in the 'List Names or IDs' parameter",
+								},
+							);
 						}
 						const response = await request('POST', '/mailings', {
 							mailing: compact({
@@ -234,11 +300,16 @@ export class SimplyNoted implements INodeType {
 								...additional,
 							}),
 						});
-						result = unwrap(response, 'mailing');
+						result = simple(unwrap(response, 'mailing'), MAILING_FIELDS);
 					} else if (operation === 'get') {
-						result = unwrap(await request('GET', `/mailings/${id('mailingId')}`), 'mailing');
+						result = simple(
+							unwrap(await request('GET', `/mailings/${id('mailingId')}`), 'mailing'),
+							MAILING_FIELDS,
+						);
 					} else if (operation === 'getAll') {
-						result = await getMany('/mailings', ['mailings']);
+						result = (await getMany('/mailings', ['mailings'])).map((mailing) =>
+							simple(mailing, MAILING_FIELDS),
+						);
 					} else if (operation === 'cancel') {
 						const mailingId = locatorValue(this, 'mailingId', i);
 						const response = await request('DELETE', `/mailings/${encodeURIComponent(mailingId)}`);
@@ -259,7 +330,7 @@ export class SimplyNoted implements INodeType {
 						const response = await request('PATCH', `/mailings/${id('mailingId')}/update_status`, {
 							mailing: { status: this.getNodeParameter('status', i) as string },
 						});
-						result = unwrap(response, 'mailing');
+						result = simple(unwrap(response, 'mailing'), MAILING_FIELDS);
 					}
 				}
 
@@ -270,8 +341,12 @@ export class SimplyNoted implements INodeType {
 						if (!Array.isArray(contacts) || !contacts.length) {
 							throw new NodeOperationError(
 								this.getNode(),
-								'Recipients (JSON) must be a non-empty array of recipient objects',
-								{ itemIndex: i },
+								"'Recipients (JSON)' must be a non-empty array of recipient objects",
+								{
+									itemIndex: i,
+									description:
+										'Provide at least one recipient, for example [{ "first_name": "Nathan", "street_1": "123 Main St", "city": "Tempe", "state": "AZ", "zipcode": "85281" }]',
+								},
 							);
 						}
 						const cleaned = (contacts as IDataObject[]).map((contact) => {
@@ -321,8 +396,9 @@ export class SimplyNoted implements INodeType {
 							this.getNodeParameter('updateFields', i, {}) as IDataObject,
 						);
 						if (!Object.keys(updateFields).length) {
-							throw new NodeOperationError(this.getNode(), 'Add at least one field to update', {
+							throw new NodeOperationError(this.getNode(), "No fields set in 'Update Fields'", {
 								itemIndex: i,
+								description: "Add at least one field to change in the 'Update Fields' parameter",
 							});
 						}
 						const response = await request('PATCH', `/messages/${id('messageId')}`, {
@@ -361,7 +437,7 @@ export class SimplyNoted implements INodeType {
 								},
 							},
 						});
-						result = unwrap(response, 'card');
+						result = simple(unwrap(response, 'card'), CARD_FIELDS);
 					} else if (operation === 'get') {
 						result = unwrap(await request('GET', `/cards/${id('cardId')}`), 'card');
 					} else if (operation === 'getAll') {
@@ -399,8 +475,9 @@ export class SimplyNoted implements INodeType {
 							this.getNodeParameter('updateFields', i, {}) as IDataObject,
 						);
 						if (!Object.keys(updateFields).length) {
-							throw new NodeOperationError(this.getNode(), 'Add at least one field to update', {
+							throw new NodeOperationError(this.getNode(), "No fields set in 'Update Fields'", {
 								itemIndex: i,
+								description: "Add at least one field to change in the 'Update Fields' parameter",
 							});
 						}
 						const response = await request('PATCH', `/sender_profiles/${id('senderProfileId')}`, {
@@ -410,7 +487,7 @@ export class SimplyNoted implements INodeType {
 					} else if (operation === 'delete') {
 						const senderProfileId = locatorValue(this, 'senderProfileId', i);
 						await request('DELETE', `/sender_profiles/${encodeURIComponent(senderProfileId)}`);
-						result = { deleted: true, sender_profile_id: senderProfileId };
+						result = { deleted: true };
 					}
 				}
 
@@ -424,9 +501,15 @@ export class SimplyNoted implements INodeType {
 					if (operation === 'create') {
 						const body = parseJsonParameter(this, 'subUserBody', i);
 						if (!body || typeof body !== 'object' || Array.isArray(body)) {
-							throw new NodeOperationError(this.getNode(), 'Request Body must be a JSON object', {
-								itemIndex: i,
-							});
+							throw new NodeOperationError(
+								this.getNode(),
+								"'Request Body (JSON)' must be a JSON object",
+								{
+									itemIndex: i,
+									description:
+										'Wrap the fields in curly braces, for example { "sub_user": { ... } }',
+								},
+							);
 						}
 						result = unwrap(await request('POST', '/sub_users', body as IDataObject), 'sub_user');
 					} else if (operation === 'get') {
@@ -448,8 +531,12 @@ export class SimplyNoted implements INodeType {
 						if (!Number.isInteger(amountCents) || amountCents <= 0) {
 							throw new NodeOperationError(
 								this.getNode(),
-								'Amount (Cents) must be a whole number greater than 0',
-								{ itemIndex: i },
+								"'Amount (Cents)' must be a whole number greater than 0",
+								{
+									itemIndex: i,
+									description:
+										"Enter the amount in cents in the 'Amount (Cents)' parameter, for example 1500 for $15.00",
+								},
 							);
 						}
 						result = await request('POST', '/payments/charge', {

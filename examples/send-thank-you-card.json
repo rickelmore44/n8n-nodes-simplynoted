@@ -1,0 +1,137 @@
+{
+  "name": "Send a thank-you card to a new customer",
+  "nodes": [
+    {
+      "id": "1",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "name": "When clicking Execute",
+      "type": "n8n-nodes-base.manualTrigger",
+      "parameters": {}
+    },
+    {
+      "id": "2",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "name": "Sample customer",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a",
+              "name": "first_name",
+              "type": "string",
+              "value": "Nathan"
+            },
+            {
+              "id": "b",
+              "name": "last_name",
+              "type": "string",
+              "value": "Smith"
+            },
+            {
+              "id": "c",
+              "name": "street_1",
+              "type": "string",
+              "value": "123 Main St"
+            },
+            {
+              "id": "d",
+              "name": "city",
+              "type": "string",
+              "value": "Tempe"
+            },
+            {
+              "id": "e",
+              "name": "state",
+              "type": "string",
+              "value": "AZ"
+            },
+            {
+              "id": "f",
+              "name": "zipcode",
+              "type": "string",
+              "value": "85281"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3",
+      "typeVersion": 1,
+      "position": [
+        480,
+        0
+      ],
+      "name": "Send handwritten card",
+      "type": "n8n-nodes-simplynoted.simplyNoted",
+      "credentials": {
+        "simplyNotedApi": {
+          "id": "",
+          "name": "Simply Noted account"
+        }
+      },
+      "parameters": {
+        "resource": "singleCard",
+        "operation": "send",
+        "cardId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "senderProfileId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageSource": "custom",
+        "messageBody": "Dear {{greeting}},\n\nThank you for your order. We truly appreciate your business.\n\nBest,\n{{sender_first_name}}",
+        "firstName": "={{ $json.first_name }}",
+        "lastName": "={{ $json.last_name }}",
+        "street1": "={{ $json.street_1 }}",
+        "city": "={{ $json.city }}",
+        "state": "={{ $json.state }}",
+        "zipcode": "={{ $json.zipcode }}",
+        "contactAdditionalFields": {},
+        "additionalFields": {},
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "When clicking Execute": {
+      "main": [
+        [
+          {
+            "node": "Sample customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample customer": {
+      "main": [
+        [
+          {
+            "node": "Send handwritten card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

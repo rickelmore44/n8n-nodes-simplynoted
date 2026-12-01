@@ -1,0 +1,162 @@
+{
+  "name": "Create a list and mail a card to everyone on it",
+  "nodes": [
+    {
+      "id": "1",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "name": "When clicking Execute",
+      "type": "n8n-nodes-base.manualTrigger",
+      "parameters": {}
+    },
+    {
+      "id": "2",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "name": "Sample recipients",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "return [\n  { json: { first_name: 'Nathan', last_name: 'Smith', street_1: '123 Main St', city: 'Tempe', state: 'AZ', zipcode: '85281' } },\n  { json: { first_name: 'Ana', last_name: 'Lopez', street_1: '456 Oak Ave', city: 'Mesa', state: 'AZ', zipcode: '85201' } },\n];"
+      }
+    },
+    {
+      "id": "3",
+      "typeVersion": 1,
+      "position": [
+        480,
+        0
+      ],
+      "name": "Create list",
+      "type": "n8n-nodes-simplynoted.simplyNoted",
+      "credentials": {
+        "simplyNotedApi": {
+          "id": "",
+          "name": "Simply Noted account"
+        }
+      },
+      "parameters": {
+        "resource": "list",
+        "operation": "create",
+        "name": "={{ \"n8n list \" + $now.toFormat(\"yyyy-LL-dd HH:mm\") }}",
+        "contactsSource": "inputItems",
+        "firstName": "={{ $json.first_name }}",
+        "lastName": "={{ $json.last_name }}",
+        "street1": "={{ $json.street_1 }}",
+        "city": "={{ $json.city }}",
+        "state": "={{ $json.state }}",
+        "zipcode": "={{ $json.zipcode }}",
+        "contactAdditionalFields": {},
+        "options": {}
+      }
+    },
+    {
+      "id": "4",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        0
+      ],
+      "name": "Wait for list processing",
+      "type": "n8n-nodes-base.wait",
+      "parameters": {
+        "amount": 60,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "5",
+      "typeVersion": 1,
+      "position": [
+        960,
+        0
+      ],
+      "name": "Create mailing",
+      "type": "n8n-nodes-simplynoted.simplyNoted",
+      "credentials": {
+        "simplyNotedApi": {
+          "id": "",
+          "name": "Simply Noted account"
+        }
+      },
+      "parameters": {
+        "resource": "mailing",
+        "operation": "create",
+        "name": "={{ \"n8n mailing \" + $now.toFormat(\"yyyy-LL-dd HH:mm\") }}",
+        "cardId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "senderProfileId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "listIds": "={{ [$(\"Create list\").item.json.id] }}",
+        "additionalFields": {},
+        "simplify": true,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "When clicking Execute": {
+      "main": [
+        [
+          {
+            "node": "Sample recipients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample recipients": {
+      "main": [
+        [
+          {
+            "node": "Create list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create list": {
+      "main": [
+        [
+          {
+            "node": "Wait for list processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for list processing": {
+      "main": [
+        [
+          {
+            "node": "Create mailing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

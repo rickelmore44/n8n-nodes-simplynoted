@@ -4,18 +4,11 @@ n8n community nodes for [Simply Noted](https://simplynoted.com): send real, pen-
 
 ## Install
 
-**Self-hosted n8n:** Settings → Community Nodes → Install → `n8n-nodes-simplynoted` (after the package is published to npm).
-
-**Local development:**
-
-```bash
-npm install
-npm run dev     # starts n8n with the nodes loaded and hot reload
-```
+In n8n, go to **Settings → Community Nodes → Install**, enter `n8n-nodes-simplynoted`, and confirm. The **Simply Noted** and **Simply Noted Trigger** nodes then appear in the nodes panel.
 
 ## Credentials
 
-Create a **Simply Noted API** credential with:
+You need a Simply Noted account with API access. Create an account at [simplynoted.com](https://simplynoted.com), then get your API key and user ID from your account. In n8n, create a **Simply Noted API** credential with:
 
 | Field | Notes |
 |---|---|
@@ -24,6 +17,40 @@ Create a **Simply Noted API** credential with:
 | Base URL | Defaults to `https://live.simplynoted.com/api/v2` |
 
 The credential test calls `GET /handwriting_styles`.
+
+## Usage
+
+### Send one handwritten card
+
+1. Add the **Simply Noted** node and pick your credential.
+2. Leave **Resource** on *Handwritten Card* and **Operation** on *Send*.
+3. Choose a **Card Design** and a **Sender Profile** from the dropdowns.
+4. Write the **Message**, or switch **Message Source** to use a saved template.
+5. Map the recipient's name and address from an earlier node.
+
+The output includes a `mailing_id` you can pass to **Mailing → Get Tracking** later.
+
+### Mail a card to a whole list
+
+1. Feed your recipients into **List → Create** with **Recipients** set to *One per Input Item*. All incoming items become one list.
+2. Add a **Wait** node for about 60 seconds while Simply Noted processes the list.
+3. Use **Mailing → Create** with a card design, message template, sender profile, and the new list.
+
+### React when a card is delivered or scanned
+
+Add the **Simply Noted Trigger** node, choose *Card Delivery Status Changed* or *QR Code Scanned*, and set how often to poll. Each recipient arrives as its own item with their name, address, status, and the mailing they belong to.
+
+### Example workflows
+
+Import any of these with **Workflows → Import from File**, then select your credential, card design, and sender profile:
+
+| File | What it does |
+|---|---|
+| [send-thank-you-card.json](examples/send-thank-you-card.json) | Sends one thank-you card to a sample customer |
+| [mail-a-list.json](examples/mail-a-list.json) | Builds a list from incoming items, waits for processing, and creates a mailing |
+| [card-delivered-follow-up.json](examples/card-delivered-follow-up.json) | Fires hourly for newly delivered cards and builds a follow-up task |
+
+Sending a card or creating a mailing mails real cards and uses your account balance. Use a sandbox account while testing.
 
 ## Simply Noted node (actions)
 
@@ -39,6 +66,8 @@ The credential test calls `GET /handwriting_styles`.
 | Sub User | Create, Get, Get Many |
 | Account | Get Assets, Get Payment Method Status, Charge Payment Method |
 | Partner Integration | Verify |
+
+Mailing and card design operations have a **Simplify** toggle (on by default) that returns the 10 most useful fields; turn it off for the raw API response.
 
 Every operation has an **Act on Behalf of User ID** option (`x-actor-id`). Cards, messages, lists, sender profiles and mailings are searchable dropdowns. The node is usable as an AI Agent tool.
 
@@ -66,6 +95,17 @@ Delivery and scan events watch either all recent mailings (configurable look-bac
 ## Develop
 
 ```bash
-npm run build
+npm install
+npm run dev     # starts n8n with the nodes loaded and hot reload
 npm run lint
+npm run build
 ```
+
+## Resources
+
+- [Simply Noted API v2 reference](https://documenter.getpostman.com/view/3418100/2sAYHxoQAD)
+- [n8n community nodes documentation](https://docs.n8n.io/integrations/community-nodes/)
+
+## License
+
+[MIT](LICENSE.md)
