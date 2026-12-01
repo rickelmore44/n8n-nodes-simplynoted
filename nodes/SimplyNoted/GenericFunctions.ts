@@ -22,6 +22,8 @@ const MAX_PAGES = 200;
 function describeError(error: JsonObject): { message?: string; description?: string } {
 	const sources = [
 		(error.response as JsonObject | undefined)?.body,
+		(error.response as JsonObject | undefined)?.data,
+		((error.cause as JsonObject | undefined)?.response as JsonObject | undefined)?.data,
 		(error.cause as JsonObject | undefined)?.response
 			? ((error.cause as JsonObject).response as JsonObject).body
 			: undefined,
@@ -79,7 +81,20 @@ export async function simplyNotedApiRequest(
 	try {
 		return await this.helpers.httpRequestWithAuthentication.call(this, 'simplyNotedApi', options);
 	} catch (error) {
-		const { message, description } = describeError(error as JsonObject);
+		const found = describeError(error as JsonObject);
+		const message = found.message;
+		const description =
+			found.description ??
+			(message && /isn.?t ready|please wait/i.test(message)
+				? 'Simply Noted is still preparing this item. Wait a minute, then run the step again.'
+				: undefined);
+
+		// n8n already wraps failed requests in a NodeApiError with a generic status message,
+		// and re-wrapping returns that same object. Put the API's own message on it instead.
+		if (error instanceof NodeApiError && message) {
+			error.message = message;
+			error.description = description;
+		}
 		throw new NodeApiError(
 			this.getNode(),
 			error as JsonObject,

@@ -1,0 +1,344 @@
+{
+  "name": "Simply Noted - verification demo",
+  "nodes": [
+    {
+      "id": "demo-1",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        -60
+      ],
+      "parameters": {
+        "content": "## 1. Read-only checks\nRun each node with **Execute step**. Nothing is mailed.",
+        "width": 560,
+        "height": 460,
+        "color": 5
+      }
+    },
+    {
+      "id": "demo-2",
+      "name": "Start demo",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "demo-3",
+      "name": "Get handwriting styles",
+      "type": "n8n-nodes-simplynoted.simplyNoted",
+      "typeVersion": 1,
+      "position": [
+        240,
+        100
+      ],
+      "credentials": {
+        "simplyNotedApi": {
+          "id": "",
+          "name": "Simply Noted account"
+        }
+      },
+      "parameters": {
+        "resource": "handwritingStyle",
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "demo-4",
+      "name": "Get card designs",
+      "type": "n8n-nodes-simplynoted.simplyNoted",
+      "typeVersion": 1,
+      "position": [
+        480,
+        100
+      ],
+      "credentials": {
+        "simplyNotedApi": {
+          "id": "",
+          "name": "Simply Noted account"
+        }
+      },
+      "parameters": {
+        "resource": "card",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 10,
+        "options": {}
+      }
+    },
+    {
+      "id": "demo-5",
+      "name": "Get sender profiles",
+      "type": "n8n-nodes-simplynoted.simplyNoted",
+      "typeVersion": 1,
+      "position": [
+        240,
+        260
+      ],
+      "credentials": {
+        "simplyNotedApi": {
+          "id": "",
+          "name": "Simply Noted account"
+        }
+      },
+      "parameters": {
+        "resource": "senderProfile",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 10,
+        "options": {}
+      }
+    },
+    {
+      "id": "demo-6",
+      "name": "Get mailings",
+      "type": "n8n-nodes-simplynoted.simplyNoted",
+      "typeVersion": 1,
+      "position": [
+        480,
+        260
+      ],
+      "credentials": {
+        "simplyNotedApi": {
+          "id": "",
+          "name": "Simply Noted account"
+        }
+      },
+      "parameters": {
+        "resource": "mailing",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 5,
+        "simplify": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "demo-7",
+      "name": "Note 7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        440
+      ],
+      "parameters": {
+        "content": "## 2. Send one real card\nPick a **Card Design** and **Sender Profile**, fill in **your own address**, then run **Send handwritten card** once. This mails a real card.",
+        "width": 560,
+        "height": 330,
+        "color": 3
+      }
+    },
+    {
+      "id": "demo-8",
+      "name": "Send handwritten card",
+      "type": "n8n-nodes-simplynoted.simplyNoted",
+      "typeVersion": 1,
+      "position": [
+        240,
+        620
+      ],
+      "credentials": {
+        "simplyNotedApi": {
+          "id": "",
+          "name": "Simply Noted account"
+        }
+      },
+      "parameters": {
+        "resource": "singleCard",
+        "operation": "send",
+        "cardId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "senderProfileId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageSource": "custom",
+        "messageBody": "Dear {{greeting}},\n\nThis card was sent from an n8n workflow using the Simply Noted node.\n\nBest,\n{{sender_first_name}}",
+        "firstName": "",
+        "lastName": "",
+        "street1": "",
+        "city": "",
+        "state": "",
+        "zipcode": "",
+        "contactAdditionalFields": {},
+        "additionalFields": {},
+        "options": {}
+      }
+    },
+    {
+      "id": "demo-9",
+      "name": "Get the new mailing",
+      "type": "n8n-nodes-simplynoted.simplyNoted",
+      "typeVersion": 1,
+      "position": [
+        480,
+        620
+      ],
+      "credentials": {
+        "simplyNotedApi": {
+          "id": "",
+          "name": "Simply Noted account"
+        }
+      },
+      "parameters": {
+        "resource": "mailing",
+        "operation": "get",
+        "mailingId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.mailing_id }}"
+        },
+        "simplify": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "demo-10",
+      "name": "Note 10",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        -60
+      ],
+      "parameters": {
+        "content": "## 3. AI agent tool\nAttach your chat model to the agent, open the chat, and ask:\n**What handwriting styles are available?**",
+        "width": 560,
+        "height": 460,
+        "color": 4
+      }
+    },
+    {
+      "id": "demo-11",
+      "name": "Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        860,
+        120
+      ],
+      "webhookId": "simplynoted-demo-chat",
+      "parameters": {
+        "options": {}
+      }
+    },
+    {
+      "id": "demo-12",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1080,
+        120
+      ],
+      "parameters": {
+        "options": {
+          "systemMessage": "You help with Simply Noted handwritten cards. Use the Simply Noted tool to look things up."
+        }
+      }
+    },
+    {
+      "id": "demo-13",
+      "name": "Simply Noted tool",
+      "type": "n8n-nodes-simplynoted.simplyNotedTool",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        320
+      ],
+      "credentials": {
+        "simplyNotedApi": {
+          "id": "",
+          "name": "Simply Noted account"
+        }
+      },
+      "parameters": {
+        "resource": "handwritingStyle",
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Start demo": {
+      "main": [
+        [
+          {
+            "node": "Get handwriting styles",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get card designs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get sender profiles",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get mailings",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send handwritten card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send handwritten card": {
+      "main": [
+        [
+          {
+            "node": "Get the new mailing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simply Noted tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
