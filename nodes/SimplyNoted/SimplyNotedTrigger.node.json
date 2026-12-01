@@ -1,0 +1,10 @@
+{
+	"node": "n8n-nodes-simplynoted.simplyNotedTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Marketing & Content", "Communication", "Sales"],
+	"resources": {
+		"primaryDocumentation": [{ "url": "https://documenter.getpostman.com/view/3418100/2sAYHxoQAD" }]
+	},
+	"alias": ["handwritten", "card", "note", "direct mail", "mail", "postcard", "thank you", "letter"]
+}
