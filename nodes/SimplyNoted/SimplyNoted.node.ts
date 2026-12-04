@@ -9,7 +9,12 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
-import { fieldProperties, operationProperties, resourceProperty } from './descriptions';
+import {
+	CARD_ORDER_OMITTED_KEYS,
+	fieldProperties,
+	operationProperties,
+	resourceProperty,
+} from './descriptions';
 import {
 	compact,
 	extractList,
@@ -252,6 +257,8 @@ export class SimplyNoted implements INodeType {
 				// ---------------------------------------------------------------- singleCard
 				if (resource === 'singleCard' && operation === 'send') {
 					const contact = buildContact(this, i);
+					// Workflows saved before 0.1.4 can still have an email set here.
+					for (const key of CARD_ORDER_OMITTED_KEYS) delete contact[key];
 					const additional = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
 					const body: IDataObject = {
 						card_id: locatorValue(this, 'cardId', i),

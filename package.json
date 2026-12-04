@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-simplynoted",
-	"version": "0.1.3",
+	"version": "0.1.4",
 	"description": "n8n community nodes for Simply Noted — send real handwritten cards, run mailings, and trigger workflows from delivery tracking and QR scans (API v2).",
 	"license": "MIT",
 	"homepage": "https://simplynoted.com/pages/api",

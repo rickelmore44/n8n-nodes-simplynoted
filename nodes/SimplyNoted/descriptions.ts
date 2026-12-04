@@ -177,6 +177,26 @@ function contactFields(show: Show, fromInput: boolean): INodeProperties[] {
 	];
 }
 
+/**
+ * Recipient keys left out of a single card order. Simply Noted's order endpoint did not answer
+ * within 60 seconds when the contact carried an email (seen 2026-12-04; `second_email` was not
+ * tried on its own), and a card does not need one. Lists still take both.
+ */
+export const CARD_ORDER_OMITTED_KEYS = ['email', 'second_email'];
+
+function withoutCardOrderOmittedKeys(fields: INodeProperties[]): INodeProperties[] {
+	return fields.map((field) =>
+		field.name === 'contactAdditionalFields'
+			? {
+					...field,
+					options: (field.options as INodeProperties[]).filter(
+						(option) => !CARD_ORDER_OMITTED_KEYS.includes(option.name),
+					),
+				}
+			: field,
+	);
+}
+
 function returnAll(resource: string, operation = 'getAll'): INodeProperties[] {
 	const show: Show = { resource: [resource], operation: [operation] };
 	return [
@@ -560,7 +580,7 @@ const singleCardFields: INodeProperties[] = [
 		{ ...sendShow, messageSource: ['template'] },
 		'The saved message template to handwrite',
 	),
-	...contactFields(sendShow, false),
+	...withoutCardOrderOmittedKeys(contactFields(sendShow, false)),
 	{
 		displayName: 'Additional Fields',
 		name: 'additionalFields',
